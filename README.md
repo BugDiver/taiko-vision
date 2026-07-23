@@ -34,13 +34,17 @@ The plugin owns **zero LLM SDKs**. Adapters talk to vendors over plain `fetch`.
 
 ```javascript
 const { openBrowser, goto, closeBrowser, vision } = require("taiko");
+const { ProviderType } = require("taiko-vision");
 
 (async () => {
   try {
     await openBrowser();
     await goto("https://github.com");
 
-    vision.setProvider({ type: "openai", apiKey: process.env.OPENAI_API_KEY });
+    vision.setProvider({
+      type: ProviderType.OpenAI,
+      apiKey: process.env.OPENAI_API_KEY,
+    });
 
     await vision.click("the search box in the top navigation");
     await vision.write("taiko", "the search box in the top navigation");
@@ -60,35 +64,49 @@ The plugin never reads credentials from the environment. You must pass `apiKey`
 explicitly for the cloud providers (source it however you like, e.g. from your
 own `process.env`, a secrets manager, or a config file).
 
-| Provider  | `type`        | Default model              | `apiKey` required |
-| --------- | ------------- | -------------------------- | ----------------- |
-| OpenAI    | `"openai"`    | `gpt-4o`                   | yes               |
-| Google    | `"gemini"`    | `gemini-3.5-flash-lite`    | yes               |
-| Anthropic | `"anthropic"` | `claude-3-5-sonnet-latest` | yes               |
-| Ollama    | `"ollama"`    | `llava`                    | no (local)        |
+Prefer the exported `ProviderType` constants for `type` so you don't hard-code
+provider name strings:
 
 ```js
+const { ProviderType } = require("taiko-vision");
+```
+
+| Provider  | `ProviderType`           | Default model              | `apiKey` required |
+| --------- | ------------------------ | -------------------------- | ----------------- |
+| OpenAI    | `ProviderType.OpenAI`    | `gpt-4o`                   | yes               |
+| Google    | `ProviderType.Gemini`    | `gemini-3.5-flash-lite`    | yes               |
+| Anthropic | `ProviderType.Anthropic` | `claude-3-5-sonnet-latest` | yes               |
+| Ollama    | `ProviderType.Ollama`    | `llava`                    | no (local)        |
+
+```js
+const { ProviderType } = require("taiko-vision");
+
 // Cloud (apiKey is required)
 vision.setProvider({
-  type: "openai",
+  type: ProviderType.OpenAI,
   apiKey: process.env.OPENAI_API_KEY,
   model: "gpt-4o",
 });
-vision.setProvider({ type: "gemini", apiKey: process.env.GEMINI_API_KEY });
 vision.setProvider({
-  type: "anthropic",
+  type: ProviderType.Gemini,
+  apiKey: process.env.GEMINI_API_KEY,
+});
+vision.setProvider({
+  type: ProviderType.Anthropic,
   apiKey: process.env.ANTHROPIC_API_KEY,
 });
 
 // Local / self-hosted (no key needed)
 vision.setProvider({
-  type: "ollama",
+  type: ProviderType.Ollama,
   model: "llava",
   baseUrl: "http://127.0.0.1:11434",
 });
 ```
 
 `model` and `baseUrl` are optional and fall back to the defaults above. `baseUrl` can point at OpenAI-compatible gateways or internal endpoints.
+
+Plain string literals (`"openai"`, `"gemini"`, …) still work if you prefer them.
 
 ## APIs
 
@@ -99,7 +117,11 @@ The plugin exposes a `vision` namespace with the following APIs.
 Configure the active model adapter. Accepts a preset config or a `VisionProvider` instance. Returns the resolved provider.
 
 ```js
-vision.setProvider({ type: "openai", apiKey: process.env.OPENAI_API_KEY });
+const { ProviderType } = require("taiko-vision");
+vision.setProvider({
+  type: ProviderType.OpenAI,
+  apiKey: process.env.OPENAI_API_KEY,
+});
 ```
 
 ### `getProvider()`
