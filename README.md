@@ -258,6 +258,28 @@ not land in the system `ollama` user home (which Actions cannot cache). The
 first successful integration run warms the cache; later runs should restore it
 and skip the multi-GB pull when the model is already present.
 
+## Releasing
+
+Releases follow [SemVer](https://semver.org/) (`MAJOR.MINOR.PATCH`). Cut one from
+GitHub Actions → **Actions** → **release** → **Run workflow** on `main`, choosing
+`patch`, `minor`, or `major`.
+
+The workflow will:
+
+1. Run format check, build, and unit tests
+2. Bump `package.json` via `npm version <bump>`
+3. Push the release commit and `vX.Y.Z` tag
+4. Create a GitHub Release (notes generated from commits)
+5. Publish to npm with provenance (`npm publish --access public`)
+
+**Required repository secret:** `NPM_TOKEN` — an npm [automation / granular
+access token](https://docs.npmjs.com/about-access-tokens) with permission to
+publish `taiko-vision`. Create it under
+**Settings → Secrets and variables → Actions**.
+
+Current version on `main` is the source of truth; do not hand-edit
+`package.json` version for a release unless you know you need an explicit pin.
+
 ## License
 
 MIT
