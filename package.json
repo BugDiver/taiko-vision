@@ -1,6 +1,6 @@
 {
   "name": "taiko-vision",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A taiko plugin that adds natural language visual targeting to browser automation using Vision Language Models (VLMs)",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
