@@ -1,0 +1,14 @@
+src/*
+tests/*
+docs/*
+build/*
+coverage/*
+assets/*
+.local-chromium
+.prettierrc.json
+.prettierignore
+.vscode
+.github
+tsconfig*.json
+jest*
+TODO*
