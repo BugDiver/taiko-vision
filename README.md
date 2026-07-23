@@ -4,7 +4,7 @@
 </h1>
 
 [![npm version](https://badge.fury.io/js/taiko-vision.svg)](https://badge.fury.io/js/taiko-vision)
-[![Actions Status](https://github.com/bugdiver/taiko-vision/workflows/tests/badge.svg)](https://github.com/bugdiver/taiko-vision/actions)
+[![Actions Status](https://github.com/BugDiver/taiko-vision/workflows/tests/badge.svg)](https://github.com/BugDiver/taiko-vision/actions)
 
 A [taiko](https://taiko.dev) plugin that adds natural language visual targeting to browser automation using Vision Language Models (VLMs).
 
