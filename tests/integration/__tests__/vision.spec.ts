@@ -51,13 +51,18 @@ function providerConfigFromEnv(): ProviderConfig {
   }
 }
 
+// Headless by default on CI (no display); interactive locally for debugging.
+// Override with TAIKO_HEADLESS=true|false.
+const HEADLESS = process.env.TAIKO_HEADLESS
+  ? process.env.TAIKO_HEADLESS === "true"
+  : !!process.env.CI;
+
 // VLM inference on a CPU-only CI runner is slow, so allow a longer timeout.
 jest.setTimeout(Number(process.env.TEST_TIMEOUT_MS) || 60000);
 
 beforeAll(async () => {
   const config = providerConfigFromEnv();
-  await openBrowser({ headless: false, observe: true });
-  // await openBrowser();
+  await openBrowser({ headless: HEADLESS, observe: !HEADLESS });
   vision.setProvider(createProvider(config));
 });
 
