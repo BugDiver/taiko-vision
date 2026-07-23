@@ -57,17 +57,31 @@ const HEADLESS = process.env.TAIKO_HEADLESS
   ? process.env.TAIKO_HEADLESS === "true"
   : !!process.env.CI;
 
+// GitHub-hosted Ubuntu runners disable the Chromium sandbox; without these
+// flags openBrowser fails with "No usable sandbox!".
+const BROWSER_ARGS = process.env.CI
+  ? ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"]
+  : [];
+
 // VLM inference on a CPU-only CI runner is slow, so allow a longer timeout.
 jest.setTimeout(Number(process.env.TEST_TIMEOUT_MS) || 60000);
 
 beforeAll(async () => {
   const config = providerConfigFromEnv();
-  await openBrowser({ headless: HEADLESS, observe: !HEADLESS });
+  await openBrowser({
+    headless: HEADLESS,
+    observe: !HEADLESS,
+    args: BROWSER_ARGS,
+  });
   vision.setProvider(createProvider(config));
 });
 
 afterAll(async () => {
-  await closeBrowser();
+  try {
+    await closeBrowser();
+  } catch {
+    // Browser may never have launched (e.g. sandbox failure in beforeAll).
+  }
 });
 
 test("Should resolve a visual description to coordinates", async () => {
