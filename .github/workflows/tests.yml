@@ -1,7 +1,10 @@
 name: tests
 
 on:
+  # Only run push CI on main. Feature-branch work is covered by pull_request,
+  # otherwise opening a same-repo PR would double-trigger every job.
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
     inputs:
