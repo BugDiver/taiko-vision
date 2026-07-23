@@ -40,6 +40,10 @@ jobs:
     env:
       TAIKO_VISION_PROVIDER: ollama
       OLLAMA_MODEL: ${{ github.event.inputs.ollama_model || 'llava' }}
+      # Pin storage to the runner user so Actions can cache it. The install
+      # script's systemd service otherwise stores models under the ollama user.
+      OLLAMA_HOST: 127.0.0.1:11434
+      OLLAMA_MODELS: /home/runner/.ollama/models
       # VLM inference on a CPU-only runner is slow; give each test plenty of time.
       TEST_TIMEOUT_MS: "900000"
       CI: true
@@ -62,10 +66,11 @@ jobs:
             libgbm1 libpango-1.0-0 libcairo2
           sudo apt-get install -y libasound2t64 || sudo apt-get install -y libasound2
 
-      - name: Cache Ollama models
-        uses: actions/cache@v4
+      - name: Restore Ollama model cache
+        id: ollama-cache
+        uses: actions/cache/restore@v4
         with:
-          path: ~/.ollama/models
+          path: /home/runner/.ollama
           key: ollama-${{ runner.os }}-${{ env.OLLAMA_MODEL }}
           restore-keys: |
             ollama-${{ runner.os }}-
@@ -73,13 +78,20 @@ jobs:
       - name: Install Ollama
         run: curl -fsSL https://ollama.com/install.sh | sh
 
-      - name: Start Ollama server
+      - name: Start Ollama server (runner user)
         run: |
+          # Stop the install script's systemd service so pulls hit our
+          # runner-owned OLLAMA_MODELS path instead of /usr/share/ollama.
+          sudo systemctl stop ollama.service 2>/dev/null || true
+          sudo systemctl disable ollama.service 2>/dev/null || true
+
+          mkdir -p "$OLLAMA_MODELS"
           ollama serve > /tmp/ollama.log 2>&1 &
           echo "Waiting for Ollama to be ready..."
           for i in $(seq 1 60); do
-            if curl -sf http://127.0.0.1:11434/api/version > /dev/null; then
+            if curl -sf "http://${OLLAMA_HOST}/api/version" > /dev/null; then
               echo "Ollama is ready."
+              du -sh /home/runner/.ollama || true
               exit 0
             fi
             sleep 1
@@ -89,7 +101,23 @@ jobs:
           exit 1
 
       - name: Pull vision model
-        run: ollama pull "$OLLAMA_MODEL"
+        run: |
+          if ollama list 2>/dev/null | awk 'NR>1 {print $1}' | grep -qx "$OLLAMA_MODEL\|${OLLAMA_MODEL}:latest"; then
+            echo "Model '$OLLAMA_MODEL' already present; skipping pull."
+            ollama list
+          else
+            echo "Model '$OLLAMA_MODEL' not found locally; pulling..."
+            ollama pull "$OLLAMA_MODEL"
+          fi
+
+      - name: Save Ollama model cache
+        # Skip when the exact key was restored; save even if later steps fail
+        # so a test failure still warms the model for the next run.
+        if: always() && steps.ollama-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: /home/runner/.ollama
+          key: ollama-${{ runner.os }}-${{ env.OLLAMA_MODEL }}
 
       - name: Install dependencies
         run: npm install

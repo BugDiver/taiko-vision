@@ -213,9 +213,14 @@ TAIKO_PLUGIN=vision gauge run specs
 ```
 npm install
 npm run format        # or: npm run format:check
-npm run build
-npm test              # builds, then runs the unit tests
+npm run build         # emit dist/ (also runs via prepare on install)
+npm test              # unit tests via ts-jest (no separate build required)
 ```
+
+Unit tests import `src/` through `ts-jest` and do not need a prior `npm run build`.
+CI still runs `npm run build` explicitly as a typecheck/emit step. Integration
+tests install the plugin globally (`npm install -g .`); `prepare` builds
+`dist/` so Taiko can load `main` (`./dist/index.js`).
 
 Unit tests run without a browser or an LLM. The integration tests need both a
 browser and a configured provider. Like taiko-storage, they install the plugin
@@ -240,10 +245,18 @@ ANTHROPIC_API_KEY=...    npm run test:integration:anthropic
 > `llama3.2-vision` (the `mllama` architecture) fails to load on several recent
 > Ollama builds with `unknown model architecture: 'mllama'`.
 
-Each script builds, runs `npm install -g .`, and sets `TAIKO_PLUGIN=vision` so
-Taiko resolves the plugin from the global module path (no symlinking required).
-Cloud providers require their API key in the environment; a missing key makes
-`beforeAll` fail fast.
+Each integration script runs `npm install -g .` (which builds via `prepare`) and
+sets `TAIKO_PLUGIN=vision` so Taiko resolves the plugin from the global module
+path (no symlinking required). Cloud providers require their API key in the
+environment; a missing key makes `beforeAll` fail fast.
+
+### CI notes
+
+GitHub Actions caches Ollama models under `/home/runner/.ollama` (pinned via
+`OLLAMA_MODELS`). The install script's systemd service is stopped so pulls do
+not land in the system `ollama` user home (which Actions cannot cache). The
+first successful integration run warms the cache; later runs should restore it
+and skip the multi-GB pull when the model is already present.
 
 ## License
 
